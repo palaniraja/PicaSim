@@ -15,12 +15,30 @@
 #elif defined(PS_PLATFORM_IOS)
 #include <OpenGLES/ES2/gl.h>
 #include <OpenGLES/ES2/glext.h>
+#elif defined(__APPLE__)
+#ifndef GL_SILENCE_DEPRECATION
+#define GL_SILENCE_DEPRECATION
+#endif
+#include <OpenGL/gl.h>
+#include <OpenGL/glext.h>
 #else
 #include <GL/gl.h>
 #include <GL/glext.h>
 #endif
 #endif
 
+// GLES2 constants not present in Apple's legacy OpenGL 2.1 headers
+#if defined(__APPLE__)
+#ifndef GL_MAX_VERTEX_UNIFORM_VECTORS
+#define GL_MAX_VERTEX_UNIFORM_VECTORS 0x8DFB
+#endif
+#ifndef GL_MAX_VARYING_VECTORS
+#define GL_MAX_VARYING_VECTORS 0x8DFC
+#endif
+#ifndef GL_MAX_FRAGMENT_UNIFORM_VECTORS
+#define GL_MAX_FRAGMENT_UNIFORM_VECTORS 0x8DFE
+#endif
+#endif
 // Legacy OpenGL constants used by the software matrix stack (es* functions)
 // and lighting wrappers. These are NOT passed to actual GL calls on GLES2 -
 // they are just used as enum identifiers in our custom emulation code.
