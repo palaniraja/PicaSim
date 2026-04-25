@@ -8,6 +8,11 @@
 #include <glad/glad.h>
 #elif defined(PICASIM_ANDROID) || defined(__ANDROID__)
 #include <GLES2/gl2.h>
+#elif defined(__APPLE__)
+#ifndef GL_SILENCE_DEPRECATION
+#define GL_SILENCE_DEPRECATION
+#endif
+#include <OpenGL/gl.h>
 #else
 #include <GL/gl.h>
 #endif

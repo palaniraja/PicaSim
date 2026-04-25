@@ -14,6 +14,8 @@
 #include <glad/glad.h>
 #elif defined(PICASIM_ANDROID) || defined(__ANDROID__)
 #include <GLES2/gl2.h>
+#elif defined(PICASIM_MACOS) || defined(PS_PLATFORM_MACOS) || defined(__APPLE__)
+#include <OpenGL/gl.h>
 #elif defined(PICASIM_IOS)
 #include <OpenGLES/ES2/gl.h>
 #else
