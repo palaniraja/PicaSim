@@ -53,6 +53,11 @@ add_compile_definitions(
     $<$<CONFIG:Release>:NDEBUG>
 )
 
+option(PICASIM_ENABLE_KEYBOARD "Enable keyboard input for in-game controls" ON)
+if(PICASIM_ENABLE_KEYBOARD)
+    add_compile_definitions(CONFIG_ENABLE_KEYBOARD=1)
+endif()
+
 # --------------------------------------------------------------------------
 # Dependencies: built from third_party/ submodules on all platforms.
 # vcpkg provides only GLAD (Windows) and OpenXR (optional VR, Windows).

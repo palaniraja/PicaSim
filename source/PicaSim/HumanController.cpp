@@ -192,6 +192,29 @@ void HumanController::UpdateScreenSticks(float deltaTime)
         mGameSettings.mControllerSettings.GetControlSettings();
     const Options& options = mGameSettings.mOptions;
 
+#if defined(CONFIG_ENABLE_KEYBOARD)
+    auto isKeyboardDrivingControl = [](ControllerSettings::ControllerControls control)
+    {
+        switch (control)
+        {
+        case ControllerSettings::CONTROLLER_STICK_SPEED:
+            return (Input::GetInstance().GetKeyState(SDLK_w) & KEY_STATE_DOWN) ||
+                   (Input::GetInstance().GetKeyState(SDLK_s) & KEY_STATE_DOWN);
+        case ControllerSettings::CONTROLLER_STICK_YAW:
+            return (Input::GetInstance().GetKeyState(SDLK_a) & KEY_STATE_DOWN) ||
+                   (Input::GetInstance().GetKeyState(SDLK_d) & KEY_STATE_DOWN);
+        case ControllerSettings::CONTROLLER_STICK_PITCH:
+            return (Input::GetInstance().GetKeyState(SDLK_UP) & KEY_STATE_DOWN) ||
+                   (Input::GetInstance().GetKeyState(SDLK_DOWN) & KEY_STATE_DOWN);
+        case ControllerSettings::CONTROLLER_STICK_ROLL:
+            return (Input::GetInstance().GetKeyState(SDLK_LEFT) & KEY_STATE_DOWN) ||
+                   (Input::GetInstance().GetKeyState(SDLK_RIGHT) & KEY_STATE_DOWN);
+        default:
+            return false;
+        }
+    };
+#endif
+
     bool usingStaggered = mGameSettings.mOptions.mControllerStaggered;
 
     uint32 displayWidth = IwGxGetDisplayWidth(); 
@@ -348,17 +371,30 @@ void HumanController::UpdateScreenSticks(float deltaTime)
     else
     {
         mRightWasTouched = false;
-        if (controlSettings[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_HORIZONTAL, options.mControllerMode)].mAutoCentre)
+        const ControllerSettings::ControllerControls rightHorizontalControl =
+            GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_HORIZONTAL, options.mControllerMode);
+        const ControllerSettings::ControllerControls rightVerticalControl =
+            GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_VERTICAL, options.mControllerMode);
+
+        if (controlSettings[rightHorizontalControl].mAutoCentre
+#if defined(CONFIG_ENABLE_KEYBOARD)
+            && !isKeyboardDrivingControl(rightHorizontalControl)
+#endif
+            )
         {
-            mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_HORIZONTAL, options.mControllerMode)] = ExponentialApproach(
-                mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_HORIZONTAL, options.mControllerMode)], 
+            mInputControls[rightHorizontalControl] = ExponentialApproach(
+                mInputControls[rightHorizontalControl], 
                 0.0f, 
                 deltaTime, mGameSettings.mControllerSettings.mControllerStickDecayTime);
         }
-        if (controlSettings[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_VERTICAL, options.mControllerMode)].mAutoCentre)
+        if (controlSettings[rightVerticalControl].mAutoCentre
+#if defined(CONFIG_ENABLE_KEYBOARD)
+            && !isKeyboardDrivingControl(rightVerticalControl)
+#endif
+            )
         {
-            mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_VERTICAL, options.mControllerMode)] = ExponentialApproach(
-                mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_RIGHT_VERTICAL, options.mControllerMode)], 
+            mInputControls[rightVerticalControl] = ExponentialApproach(
+                mInputControls[rightVerticalControl], 
                 0.0f, 
                 deltaTime, mGameSettings.mControllerSettings.mControllerStickDecayTime);
         }
@@ -383,17 +419,30 @@ void HumanController::UpdateScreenSticks(float deltaTime)
     else
     {
         mLeftWasTouched = false;
-        if (controlSettings[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_HORIZONTAL, options.mControllerMode)].mAutoCentre)
+        const ControllerSettings::ControllerControls leftHorizontalControl =
+            GetControlForStick(ControllerSettings::CONTROLLER_LEFT_HORIZONTAL, options.mControllerMode);
+        const ControllerSettings::ControllerControls leftVerticalControl =
+            GetControlForStick(ControllerSettings::CONTROLLER_LEFT_VERTICAL, options.mControllerMode);
+
+        if (controlSettings[leftHorizontalControl].mAutoCentre
+#if defined(CONFIG_ENABLE_KEYBOARD)
+            && !isKeyboardDrivingControl(leftHorizontalControl)
+#endif
+            )
         {
-            mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_HORIZONTAL, options.mControllerMode)] = ExponentialApproach(
-                mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_HORIZONTAL, options.mControllerMode)], 
+            mInputControls[leftHorizontalControl] = ExponentialApproach(
+                mInputControls[leftHorizontalControl], 
                 0.0f, 
                 deltaTime, mGameSettings.mControllerSettings.mControllerStickDecayTime);
         }
-        if (controlSettings[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_VERTICAL, options.mControllerMode)].mAutoCentre)
+        if (controlSettings[leftVerticalControl].mAutoCentre
+#if defined(CONFIG_ENABLE_KEYBOARD)
+            && !isKeyboardDrivingControl(leftVerticalControl)
+#endif
+            )
         {
-            mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_VERTICAL, options.mControllerMode)] = ExponentialApproach(
-                mInputControls[GetControlForStick(ControllerSettings::CONTROLLER_LEFT_VERTICAL, options.mControllerMode)], 
+            mInputControls[leftVerticalControl] = ExponentialApproach(
+                mInputControls[leftVerticalControl], 
                 0.0f, 
                 deltaTime, mGameSettings.mControllerSettings.mControllerStickDecayTime);
         }
@@ -486,6 +535,8 @@ void HumanController::UpdateKeyboard(float deltaTime)
     float controlRateZero = 4.0f;
     float delta = controlRate * deltaTime;
     float deltaZero = controlRateZero * deltaTime;
+    const ControllerSettings::ControlSetting* controlSettings =
+        mGameSettings.mControllerSettings.GetControlSettings();
 
     for (int i = 0 ; i != Controller::MAX_CHANNELS ; ++i)
     {
@@ -536,6 +587,31 @@ void HumanController::UpdateKeyboard(float deltaTime)
                 control = 1.0f;
         }
     }
+
+#if defined(CONFIG_ENABLE_KEYBOARD)
+    auto updateControlFromKeys = [&](ControllerSettings::ControllerControls control, SDL_Keycode negativeKey, SDL_Keycode positiveKey)
+    {
+        float& input = mInputControls[control];
+        const bool negativeDown = (Input::GetInstance().GetKeyState(negativeKey) & KEY_STATE_DOWN) != 0;
+        const bool positiveDown = (Input::GetInstance().GetKeyState(positiveKey) & KEY_STATE_DOWN) != 0;
+        const float keyboardRampTime = 0.12f;
+
+        if (negativeDown && !positiveDown)
+            input = ExponentialApproach(input, -1.0f, deltaTime, keyboardRampTime);
+        else if (positiveDown && !negativeDown)
+            input = ExponentialApproach(input, 1.0f, deltaTime, keyboardRampTime);
+        else if (controlSettings[control].mAutoCentre)
+            input = ExponentialApproach(input, 0.0f, deltaTime, keyboardRampTime);
+    };
+
+    // WASD controls left stick semantics: throttle/rudder.
+    updateControlFromKeys(ControllerSettings::CONTROLLER_STICK_SPEED, SDLK_s, SDLK_w);
+    updateControlFromKeys(ControllerSettings::CONTROLLER_STICK_YAW, SDLK_a, SDLK_d);
+
+    // Arrow keys control right stick semantics: elevator/aileron.
+    updateControlFromKeys(ControllerSettings::CONTROLLER_STICK_PITCH, SDLK_DOWN, SDLK_UP);
+    updateControlFromKeys(ControllerSettings::CONTROLLER_STICK_ROLL, SDLK_LEFT, SDLK_RIGHT);
+#endif
 }
 
 //======================================================================================================================
